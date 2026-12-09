@@ -494,7 +494,7 @@ function setTries(t) {
   trFill.style.stroke = colorByTries(currTries); 
   _trSetFrac(frac);
 
-  const finalTries = Math.floor(currTries) + 1; 
+  const finalTries = Math.floor(currTries); 
 
   document.getElementById('kpiTries').textContent = finalTries + '회';
 }
