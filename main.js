@@ -483,7 +483,7 @@ function setTries(t) {
   if (!Number.isFinite(t) || t <= 0) {
     trFill.style.stroke = colorByTries(1); 
     _trSetFrac(0);
-    document.getElementById('kpiTries').textContent = '1회';
+    document.getElementById('kpiTries').textContent = '0회';
     return;
   }
   
