@@ -38,14 +38,12 @@ function renderFavChips(){
   box.innerHTML = "";
   if(FAVS.length===0){
     const span = document.createElement("span"); span.className="muted";
-    // span.textContent="없음"; // 굳이 '없음'을 표시하지 않고 비워두는 것이 더 자연스러울 수 있음
     box.appendChild(span); return;
   }
   FAVS.forEach(n=>{
     const c = document.createElement("div");
     c.className="chip"; c.textContent=n; c.title=`${n} 선택`;
     c.addEventListener("click", ()=>{
-      // 필터 초기화 후 해당 펫 선택
       petSearch.value=""; currentChosung="";
       Array.from(chosungBar.children).forEach(el=>el.classList.remove('on'));
       renderPetList();
@@ -101,18 +99,15 @@ function getChosung(str){
 /* ========= 원격 로드 (loadGlobalTable, loadRank8Map) ========= */
 async function loadGlobalTable(){
   try{
-    // 1차: 같은 도메인의 /data/pets.json (깃허브 페이지/로컬 호환)
     const obj = await fetchJSON(PETS_PATH);
     if(typeof obj!=="object" || Array.isArray(obj)) throw 0;
     GLOBAL_TABLE = obj; setJSONLS(LS_TABLE, obj);
   }catch{
-    // 2차: 로컬스토리지 캐시 (네트워크 오류 대비)
     GLOBAL_TABLE = getJSONLS(LS_TABLE, {});
     console.warn("[pets] local fetch 실패 → localStorage 캐시 사용");
   }
   ALL_NAMES = Object.keys(GLOBAL_TABLE).sort((a,b)=>a.localeCompare(b,'ko'));
-  
-  // 즐겨찾기 검증(없는 이름 제거)
+
   FAVS = FAVS.filter(n => GLOBAL_TABLE[n]);
   saveFavs();
   renderFavChips();
@@ -120,11 +115,9 @@ async function loadGlobalTable(){
 async function loadRank8Map(){
   let isSuccess = false;
   try{
-    // 1차: 네트워크 요청 시도
     const m = await fetchJSON(R8_PATH);
     if (typeof m==="object" && !Array.isArray(m)){
       R8MAP = m;
-      // ⭐️ 추가: 성공 시 로컬 스토리지에 캐시 저장
       setJSONLS(LS_R8_KEY, m);
       isSuccess = true;
       return;
@@ -132,14 +125,12 @@ async function loadRank8Map(){
   }catch(e){
     console.warn("[R8] Network fetch failed.");
   }
-  
+
   if (!isSuccess) {
-    // 2차: 네트워크 요청 실패 시 로컬 스토리지 캐시 사용
     R8MAP = getJSONLS(LS_R8_KEY, {});
     console.warn("[R8] local fetch 실패 → localStorage 캐시 사용");
   }
-  
-  // R8MAP이 비어있으면 초기화합니다.
+
   if (Object.keys(R8MAP).length === 0) {
       R8MAP = {};
   }
@@ -182,7 +173,7 @@ const rank8Matches = document.getElementById('rank8Matches');
 let currentChosung="";
 let selectedName=null;
 let selectedRow=null;
-let selectedItemEl=null; // 선택 하이라이트 유지
+let selectedItemEl=null;
 
 // ===== 바디 레벨 툴팁 =====
 const tipEl = document.createElement('div');
@@ -282,7 +273,6 @@ function renderPetList(){
     const left=document.createElement('div'); left.textContent = n;
     const right=document.createElement('div'); right.className="tags";
 
-    // 8등급 보장 배지
     const r8 = R8MAP[n];
     if (r8 && (Array.isArray(r8.obs_100_rank8) ? r8.obs_100_rank8.length : (r8.length||0))) {
       const sets = Array.isArray(r8.obs_100_rank8) ? r8.obs_100_rank8 : r8;
@@ -304,7 +294,6 @@ function renderPetList(){
       right.appendChild(tag2);
     }
 
-    /* ★ 즐겨찾기 별 배지 */
     const star = document.createElement('span');
     const favOn = isFav(n);
     star.className = 'tag fav' + (favOn ? ' on' : '');
@@ -459,7 +448,7 @@ const apFill = document.getElementById('apFill');
 const { setFrac: _apSetFrac } = makeRing(apFill, null, ()=> '#7fd4ff');
 function setAppear(pctReal){
   const p = Math.max(0, Number(pctReal)||0);
-  const frac = Math.min(p, 2) / 2; // 0~2% → 0~100%
+  const frac = Math.min(p, 2) / 2;
   _apSetFrac(frac);
   document.getElementById('kpiAppear').textContent = p.toFixed(6) + '%';
   document.getElementById('apBadge').style.display = (p>2 ? '' : 'none');
@@ -470,9 +459,9 @@ const trFill = document.getElementById('trFill');
 let currTries = 1;
 
 function colorByTries(x) {
-  return (x < 50) ? getCSS('--ok')      // 초록
-       : (x < 100) ? getCSS('--warn')   // 노랑
-       : getCSS('--bad');               // 빨강
+  return (x < 50) ? getCSS('--ok')
+       : (x < 100) ? getCSS('--warn')
+       : getCSS('--bad');
 }
 
 const { setFrac: _trSetFrac } = makeRing(trFill, null, () => colorByTries(currTries));
@@ -481,37 +470,34 @@ function setTries(t) {
   currTries = Number(t);
 
   if (!Number.isFinite(t) || t <= 0) {
-    trFill.style.stroke = colorByTries(1); 
+    trFill.style.stroke = colorByTries(1);
     _trSetFrac(0);
     document.getElementById('kpiTries').textContent = '0회';
     return;
   }
-  
+
   let frac;
   if (currTries >= 200) frac = 1;
   else frac = currTries / 200;
 
-  trFill.style.stroke = colorByTries(currTries); 
+  trFill.style.stroke = colorByTries(currTries);
   _trSetFrac(frac);
 
-  const finalTries = Math.ceil(currTries); 
+  const finalTries = Math.ceil(currTries);
 
   document.getElementById('kpiTries').textContent = finalTries + '회';
 }
 
-/* ===== KPI 렌더 교체 (showKpis) ===== */
+/* ===== KPI 렌더 교체 (showKpis) — 2번 수정 반영 ===== */
 function showKpis(res){
   if(!res){
-    // 값 표시
     kpiSuccess.textContent = "—%";
     kpiAppear .textContent = "—%";
     kpiTries .textContent = "0회";
-    // 링 리셋(크기·비율 유지)
     setSuccess(0);
     setAppear(0);
     currTries = 0;
     _trSetFrac(0);
-    // 부가정보 리셋
     totMatches.textContent = "0";
     rank8Matches.textContent = "0";
     distBox.innerHTML = "";
@@ -520,29 +506,32 @@ function showKpis(res){
 
   const matches = res.matches|0;
   const rank8 = res.rank8|0;
-  const appear = matches/TOTAL*100; // 실제 출현 %
+  const appear = matches/TOTAL*100;
 
-  const successPct = matches ? (rank8/matches*100) : 0; // 성공 %
+  const successPct = matches ? (rank8/matches*100) : 0;
 
   const tries = successPct > 0 ?
   (100/successPct) : 0;
 
-  // 수치 텍스트
   kpiSuccess.textContent = fmtPct(successPct);
   kpiAppear .textContent = fmtPct(appear);
 
-  // 링 반영
   setSuccess(successPct);
   setAppear(appear);
   setTries(isFinite(tries) ? tries : 1);
 
-  // 요약 수치 및 분포
   totMatches.textContent = matches.toLocaleString();
   rank8Matches.textContent = rank8.toLocaleString();
 
   const entries = Object.entries(res.dist)
   .map(([r,c]) => ({r:parseInt(r,10), c}))
   .sort((a,b) => b.r - a.r || b.c - a.c);
+
+  // ── [2번 수정] 매칭 결과 없음 안내 ──
+  if (entries.length === 0) {
+    distBox.innerHTML = '<p class="muted" style="text-align:center; padding:16px 0; margin:0">일치하는 조합이 없습니다.<br>관측치(1레벨 초기치)를 다시 확인해 주세요.</p>';
+    return;
+  }
 
   let html = `<table class="table"><thead><tr><th>등급(베이스합)</th><th>건수</th><th>비율</th></tr></thead><tbody>`;
   const total = matches || 1;
@@ -556,13 +545,9 @@ function showKpis(res){
 }
 
 /* ========= k/u 추정 (inferKU_JJYAL) ========= */
-// Decimal.js는 Web Worker에서도 사용되므로, 워커 파일에 포함시키거나 별도로 로드해야 합니다.
-// 여기서는 `index.html`에서 로드된 Decimal.js를 사용하기 위해, 추정 로직은 메인 스레드에 유지합니다.
-
 const ESET = Array.from({length: ((575-435)/5)+1 }, (_,i) => 575 - i*5);
 
 function solveUFromSG_JJYAL(SG, e){
-  // Decimal.js가 index.html에서 로드되었다고 가정하고 사용합니다.
   if (typeof Decimal === 'undefined') {
     console.error("Decimal.js is not loaded.");
     return null;
@@ -663,17 +648,22 @@ function inferKU_JJYAL(S0, SG){
  * Web Worker 설정 및 통신
  * ================================================================= */
 
-// Web Worker 인스턴스 생성
 const calculatorWorker = new Worker('calculator.worker.js');
 
-// 워커에서 결과가 왔을 때 처리
+// ── [1번 수정] 워커 응답 처리 (에러 방어 추가) ──
 calculatorWorker.onmessage = (e) => {
+  if (e.data && e.data.error) {
+    console.error("Worker 계산 오류:", e.data.error);
+    alert("계산 오류가 발생했습니다: " + e.data.error);
+    resetCalcButton();
+    return;
+  }
+
   const { matches, rank8, dist } = e.data;
   showKpis({ matches, rank8, dist });
   resetCalcButton();
 };
 
-// 워커에서 오류 발생 시 처리
 calculatorWorker.onerror = (error) => {
   console.error("Worker Error:", error);
   alert("계산 중 워커 오류가 발생했습니다.");
@@ -683,50 +673,43 @@ calculatorWorker.onerror = (error) => {
 
 /* ========= 계산 버튼 클릭 이벤트 (Web Worker에 작업 전달) ========= */
 btnCalc.addEventListener('click', async ()=>{
-  // 계산 시작 시 버튼 상태 변경
   btnCalc.textContent = "계산중...";
   btnCalc.disabled = true;
 
   try {
-    if(!selectedName){ 
-      alert("페트를 먼저 선택하세요."); 
+    if(!selectedName){
+      alert("페트를 먼저 선택하세요.");
       resetCalcButton();
-      return; 
+      return;
     }
     const obs=[obshp,obsatk,obsdef,obsagi].map(e=>parseInt(e.value,10));
-    if(obs.some(v=>!Number.isFinite(v))){ 
-      alert("관측 표기치(정수)를 모두 입력하세요."); 
+    if(obs.some(v=>!Number.isFinite(v))){
+      alert("관측 표기치(정수)를 모두 입력하세요.");
       resetCalcButton();
-      return; 
+      return;
     }
 
     const row=GLOBAL_TABLE[selectedName]||{};
-    if(!row?.s0 || !row?.sg){ 
-      alert("이 페트는 S0/SG가 등록되어 있지 않습니다."); 
+    if(!row?.s0 || !row?.sg){
+      alert("이 페트는 S0/SG가 등록되어 있지 않습니다.");
       resetCalcButton();
-      return; 
+      return;
     }
 
     let k=row.k, u=row.u;
     if(!(Number.isFinite(k) && u && [u.hp,u.atk,u.def,u.agi].every(Number.isFinite))){
-      // k/u 추정이 필요한 경우 메인 스레드에서 수행
       const S0=[row.s0.hp, row.s0.atk, row.s0.def, row.s0.agi];
       const SG=row.sg;
       const fit = inferKU_JJYAL(S0, SG);
-      if(!fit){ 
-        alert("k/u 추정 실패: S0/SG를 확인하세요."); 
+      if(!fit){
+        alert("k/u 추정 실패: S0/SG를 확인하세요.");
         resetCalcButton();
-        return; 
+        return;
       }
       k=fit.k; u=fit.u;
     }
-    
-    // Web Worker에 계산 작업 전달
-    calculatorWorker.postMessage({
-      k,
-      u,
-      obs
-    });
+
+    calculatorWorker.postMessage({ k, u, obs });
 
   } catch(e) {
     console.error(e);
@@ -777,7 +760,7 @@ document.addEventListener('click', (e)=>{
   const btn = e.target.closest('[data-delta][data-target]'); if(!btn) return;
   const id = btn.getAttribute('data-target'); const delta = parseInt(btn.getAttribute('data-delta'),10);
   const input=document.getElementById(id); if(!input) return;
-  let curr=parseInt(input.value||"0",10); 
+  let curr=parseInt(input.value||"0",10);
   curr += delta;
   if (curr < 0) curr = 0;
   if (curr > 100) curr = 100;
@@ -785,21 +768,24 @@ document.addEventListener('click', (e)=>{
 });
 
 intOnlyInputs.forEach(input => {
-  // ① HTML 속성 반영
   input.min = 0;
   input.max = 100;
   input.step = 1;
 
-  // ② 소수점, 음수, e/E, 콤마 입력 차단
+  // ── [3번 수정] keydown: 숫자만 허용 + Enter로 계산 ──
   input.addEventListener('keydown', (e) => {
     if (['.', ',', 'e', 'E', '-'].includes(e.key)) {
       e.preventDefault();
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!btnCalc.disabled) btnCalc.click();
     }
   });
 
-  // ③ 붙여넣기 및 직접 입력 시 숫자만 + 범위 자동 보정
   input.addEventListener('input', () => {
-    let val = input.value.replace(/\D/g, ''); // 숫자만 남김
+    let val = input.value.replace(/\D/g, '');
     if (val === '') return (input.value = '');
     let num = parseInt(val, 10);
     if (num < 0) num = 0;
@@ -807,7 +793,7 @@ intOnlyInputs.forEach(input => {
     input.value = num;
   });
 });
-  
+
 /* ========= 부팅 ========= */
 (async function init(){
   FAVS = loadFavs();
@@ -816,6 +802,4 @@ intOnlyInputs.forEach(input => {
   await loadRank8Map();
   console.log("✅ JSON 로드 완료 pets:", Object.keys(GLOBAL_TABLE).length, "rank8:", Object.keys(R8MAP).length);
   renderPetList();
-
 })();
-
