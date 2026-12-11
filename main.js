@@ -346,11 +346,53 @@ function selectPetName(n){
     obshp.value=obsatk.value=obsdef.value=obsagi.value="";
   }
   showKpis(null);
+
+  // ★ 페트 선택 시 자동 계산 (silent: alert 억제)
+  runCalculation(true);
 }
 
 function resetCalcButton() {
   btnCalc.textContent = "계산";
   btnCalc.disabled = false;
+}
+
+/* ========= 계산 실행 (수동 버튼 + 자동 트리거 공용) ========= */
+let calcInFlight = false;
+
+async function runCalculation(silent = false){
+  if (calcInFlight) return;
+  if (!selectedName) return;
+  if (!GLOBAL_TABLE[selectedName]) return;
+
+  const row = GLOBAL_TABLE[selectedName];
+  if (!row?.s0 || !row?.sg){
+    if (!silent) alert("이 페트는 S0/SG가 등록되어 있지 않습니다.");
+    return;
+  }
+
+  const obs = [obshp, obsatk, obsdef, obsagi].map(e => parseInt(e.value, 10));
+  if (obs.some(v => !Number.isFinite(v))){
+    if (!silent) alert("관측 표기치(정수)를 모두 입력하세요.");
+    return;
+  }
+
+  let k = row.k, u = row.u;
+  if (!(Number.isFinite(k) && u && [u.hp,u.atk,u.def,u.agi].every(Number.isFinite))){
+    const S0 = [row.s0.hp, row.s0.atk, row.s0.def, row.s0.agi];
+    const SG = row.sg;
+    const fit = inferKU_JJYAL(S0, SG);
+    if (!fit){
+      if (!silent) alert("k/u 추정 실패: S0/SG를 확인하세요.");
+      return;
+    }
+    k = fit.k; u = fit.u;
+  }
+
+  calcInFlight = true;
+  btnCalc.textContent = "계산중...";
+  btnCalc.disabled = true;
+
+  calculatorWorker.postMessage({ k, u, obs });
 }
 
 /* ===== 공통 유틸 ===== */
@@ -652,6 +694,8 @@ const calculatorWorker = new Worker('calculator.worker.js');
 
 // ── [1번 수정] 워커 응답 처리 (에러 방어 추가) ──
 calculatorWorker.onmessage = (e) => {
+  calcInFlight = false;
+
   if (e.data && e.data.error) {
     console.error("Worker 계산 오류:", e.data.error);
     alert("계산 오류가 발생했습니다: " + e.data.error);
@@ -665,57 +709,16 @@ calculatorWorker.onmessage = (e) => {
 };
 
 calculatorWorker.onerror = (error) => {
+  calcInFlight = false;
   console.error("Worker Error:", error);
   alert("계산 중 워커 오류가 발생했습니다.");
   resetCalcButton();
 };
 
 
-/* ========= 계산 버튼 클릭 이벤트 (Web Worker에 작업 전달) ========= */
-btnCalc.addEventListener('click', async ()=>{
-  btnCalc.textContent = "계산중...";
-  btnCalc.disabled = true;
-
-  try {
-    if(!selectedName){
-      alert("페트를 먼저 선택하세요.");
-      resetCalcButton();
-      return;
-    }
-    const obs=[obshp,obsatk,obsdef,obsagi].map(e=>parseInt(e.value,10));
-    if(obs.some(v=>!Number.isFinite(v))){
-      alert("관측 표기치(정수)를 모두 입력하세요.");
-      resetCalcButton();
-      return;
-    }
-
-    const row=GLOBAL_TABLE[selectedName]||{};
-    if(!row?.s0 || !row?.sg){
-      alert("이 페트는 S0/SG가 등록되어 있지 않습니다.");
-      resetCalcButton();
-      return;
-    }
-
-    let k=row.k, u=row.u;
-    if(!(Number.isFinite(k) && u && [u.hp,u.atk,u.def,u.agi].every(Number.isFinite))){
-      const S0=[row.s0.hp, row.s0.atk, row.s0.def, row.s0.agi];
-      const SG=row.sg;
-      const fit = inferKU_JJYAL(S0, SG);
-      if(!fit){
-        alert("k/u 추정 실패: S0/SG를 확인하세요.");
-        resetCalcButton();
-        return;
-      }
-      k=fit.k; u=fit.u;
-    }
-
-    calculatorWorker.postMessage({ k, u, obs });
-
-  } catch(e) {
-    console.error(e);
-    alert("계산 중 오류가 발생했습니다.");
-    resetCalcButton();
-  }
+/* ========= 계산 버튼 클릭 이벤트 (runCalculation 호출로 단순화) ========= */
+btnCalc.addEventListener('click', () => {
+  runCalculation(false);
 });
 
 
