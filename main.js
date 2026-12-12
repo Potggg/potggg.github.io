@@ -353,7 +353,6 @@ function selectPetName(n){
 }
 
 function resetCalcButton() {
-  btnCalc.textContent = "계산";
   btnCalc.disabled = false;
 }
 
@@ -393,7 +392,6 @@ async function runCalculation(silent = false){
   }
 
   calcInFlight = true;
-  btnCalc.textContent = "계산중...";
   btnCalc.disabled = true;
 
   calculatorWorker.postMessage({ k, u, obs });
