@@ -345,7 +345,8 @@ function selectPetName(n){
   }else{
     obshp.value=obsatk.value=obsdef.value=obsagi.value="";
   }
-  showKpis(null);
+
+  // ★ showKpis(null) 제거: 이전 결과 유지 → 깜빡임 방지
 
   // ★ 페트 선택 시 자동 계산 (silent: alert 억제)
   runCalculation(true);
@@ -367,12 +368,14 @@ async function runCalculation(silent = false){
   const row = GLOBAL_TABLE[selectedName];
   if (!row?.s0 || !row?.sg){
     if (!silent) alert("이 페트는 S0/SG가 등록되어 있지 않습니다.");
+    if (silent) showKpis(null);   // 자동 계산 실패 시에만 초기화
     return;
   }
 
   const obs = [obshp, obsatk, obsdef, obsagi].map(e => parseInt(e.value, 10));
   if (obs.some(v => !Number.isFinite(v))){
-    if (!silent) alert("초기치를 모두 입력하세요.");
+    if (!silent) alert("관측 표기치(정수)를 모두 입력하세요.");
+    if (silent) showKpis(null);
     return;
   }
 
@@ -383,6 +386,7 @@ async function runCalculation(silent = false){
     const fit = inferKU_JJYAL(S0, SG);
     if (!fit){
       if (!silent) alert("k/u 추정 실패: S0/SG를 확인하세요.");
+      if (silent) showKpis(null);
       return;
     }
     k = fit.k; u = fit.u;
@@ -530,7 +534,7 @@ function setTries(t) {
   document.getElementById('kpiTries').textContent = finalTries + '회';
 }
 
-/* ===== KPI 렌더 교체 (showKpis) — 2번 수정 반영 ===== */
+/* ===== KPI 렌더 교체 (showKpis) ===== */
 function showKpis(res){
   if(!res){
     kpiSuccess.textContent = "—%";
@@ -569,9 +573,8 @@ function showKpis(res){
   .map(([r,c]) => ({r:parseInt(r,10), c}))
   .sort((a,b) => b.r - a.r || b.c - a.c);
 
-  // ── [2번 수정] 매칭 결과 없음 안내 ──
   if (entries.length === 0) {
-    distBox.innerHTML = '<p class="muted" style="text-align:center; padding:16px 0; margin:0">일치하는 조합이 없습니다.<br>1레벨 초기치를 다시 확인해 주세요.</p>';
+    distBox.innerHTML = '<p class="muted" style="text-align:center; padding:16px 0; margin:0">일치하는 조합이 없습니다.<br>관측치(1레벨 초기치)를 다시 확인해 주세요.</p>';
     return;
   }
 
@@ -692,7 +695,6 @@ function inferKU_JJYAL(S0, SG){
 
 const calculatorWorker = new Worker('calculator.worker.js');
 
-// ── [1번 수정] 워커 응답 처리 (에러 방어 추가) ──
 calculatorWorker.onmessage = (e) => {
   calcInFlight = false;
 
@@ -716,7 +718,7 @@ calculatorWorker.onerror = (error) => {
 };
 
 
-/* ========= 계산 버튼 클릭 이벤트 (runCalculation 호출로 단순화) ========= */
+/* ========= 계산 버튼 클릭 이벤트 ========= */
 btnCalc.addEventListener('click', () => {
   runCalculation(false);
 });
@@ -775,7 +777,6 @@ intOnlyInputs.forEach(input => {
   input.max = 100;
   input.step = 1;
 
-  // ── [3번 수정] keydown: 숫자만 허용 + Enter로 계산 ──
   input.addEventListener('keydown', (e) => {
     if (['.', ',', 'e', 'E', '-'].includes(e.key)) {
       e.preventDefault();
