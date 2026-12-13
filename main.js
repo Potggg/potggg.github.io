@@ -373,7 +373,7 @@ async function runCalculation(silent = false){
 
   const obs = [obshp, obsatk, obsdef, obsagi].map(e => parseInt(e.value, 10));
   if (obs.some(v => !Number.isFinite(v))){
-    if (!silent) alert("관측 표기치(정수)를 모두 입력하세요.");
+    if (!silent) alert("1레벨 초기치를 모두 입력하세요.");
     if (silent) showKpis(null);
     return;
   }
@@ -572,7 +572,7 @@ function showKpis(res){
   .sort((a,b) => b.r - a.r || b.c - a.c);
 
   if (entries.length === 0) {
-    distBox.innerHTML = '<p class="muted" style="text-align:center; padding:16px 0; margin:0">일치하는 조합이 없습니다.<br>관측치(1레벨 초기치)를 다시 확인해 주세요.</p>';
+    distBox.innerHTML = '<p class="muted" style="text-align:center; padding:16px 0; margin:0">일치하는 조합이 없습니다.<br>1레벨 초기치를 다시 확인해 주세요.</p>';
     return;
   }
 
