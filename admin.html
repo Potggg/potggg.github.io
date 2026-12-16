@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Fresh Pet Admin</title>
+<title>StoneAge Pet Admin</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/decimal.js/10.6.0/decimal.min.js"></script>
 <style>
   :root{
@@ -242,10 +242,10 @@
       <div>
         <label>표기 초기치 S0 (공/방/순/체)</label>
         <div class="grid2">
-          <input class="validate-num" id="s0_atk" type="number" step="0.01" placeholder="atk 14.83" />
-          <input class="validate-num" id="s0_def" type="number" step="0.01" placeholder="def 9.54" />
-          <input class="validate-num" id="s0_agi" type="number" step="0.01" placeholder="agi 8.26" />
-          <input class="validate-num" id="s0_hp"  type="number" step="0.01" placeholder="hp 67.62" />
+          <input class="validate-num" id="s0_atk" type="number" step="0.001" placeholder="atk 14.83" />
+          <input class="validate-num" id="s0_def" type="number" step="0.001" placeholder="def 9.54" />
+          <input class="validate-num" id="s0_agi" type="number" step="0.001" placeholder="agi 8.26" />
+          <input class="validate-num" id="s0_hp"  type="number" step="0.001" placeholder="hp 67.62" />
         </div>
       </div>
 
@@ -441,11 +441,12 @@ function $(id){ return document.getElementById(id); }
 const num = (v)=> (v===""||v==null||isNaN(+v)) ? null : +v;
 const floor4 = (a)=> a.map(x=>Math.floor(x??NaN));
 function toFixed2(x){ return new Decimal(x).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(); }
+function floor3(x){ return new Decimal(x).toDecimalPlaces(3, Decimal.ROUND_DOWN).toNumber(); }
 
 Decimal.set({ precision:50, rounding: Decimal.ROUND_DOWN });
 
 function cutDecimal(num, places) {
-  let decimal = new Decimal(num).toDP(places, Decimal.ROUND_HALF_UP);
+  let decimal = new Decimal(num).toDP(places, Decimal.ROUND_DOWN);
   return decimal.toString();
 }
   
@@ -873,16 +874,16 @@ function updateConsistency(){
   const eAvg = getAverageEValueFromU(f.u).e; // SG 계산에 사용할 평균 e 값 추정
   const sgReal = computeSGRealFromE(f.u, eAvg);
   
-  // 3. 소수점 2자리까지 자르기 (Decimal 라이브러 함수 사용)
-  const s0_hp_cut = cutDecimal(s0Real.hp, 2);
-  const s0_atk_cut = cutDecimal(s0Real.atk, 2);
-  const s0_def_cut = cutDecimal(s0Real.def, 2);
-  const s0_agi_cut = cutDecimal(s0Real.agi, 2);
+  // 3. 소수점 3자리까지 자르기 (Decimal 라이브러 함수 사용)
+  const s0_hp_cut = cutDecimal(s0Real.hp, 3);
+  const s0_atk_cut = cutDecimal(s0Real.atk, 3);
+  const s0_def_cut = cutDecimal(s0Real.def, 3);
+  const s0_agi_cut = cutDecimal(s0Real.agi, 3);
   
-  const sg_hp_cut = cutDecimal(sgReal.hp, 2);
-  const sg_atk_cut = cutDecimal(sgReal.atk, 2);
-  const sg_def_cut = cutDecimal(sgReal.def, 2);
-  const sg_agi_cut = cutDecimal(sgReal.agi, 2);
+  const sg_hp_cut = cutDecimal(sgReal.hp, 3);
+  const sg_atk_cut = cutDecimal(sgReal.atk, 3);
+  const sg_def_cut = cutDecimal(sgReal.def, 3);
+  const sg_agi_cut = cutDecimal(sgReal.agi, 3);
 
   // S0 정수 비교 (u + 4.5)
   const sPred = s0_from_k_u_jjyal(f.k, f.u);
@@ -1044,11 +1045,11 @@ $("btnSolve").addEventListener("click", ()=>{
   // **[⭐️ S0 소수점 자동 입력 시작 ⭐️]**
   const s0Real = computeS0RealFromKU(sol.k, sol.u);
 
-  // 소수점 2자리까지 반올림
-  const s0_hp_fixed = toFixed2(s0Real.hp);
-  const s0_atk_fixed = toFixed2(s0Real.atk);
-  const s0_def_fixed = toFixed2(s0Real.def);
-  const s0_agi_fixed = toFixed2(s0Real.agi);
+  // 소수점 3자리까지 버림 (정수부 넘침 방지)
+  const s0_hp_fixed = floor3(s0Real.hp);
+  const s0_atk_fixed = floor3(s0Real.atk);
+  const s0_def_fixed = floor3(s0Real.def);
+  const s0_agi_fixed = floor3(s0Real.agi);
 
   // S0 입력 필드에 자동 입력
   $("s0_hp").value  = s0_hp_fixed;
