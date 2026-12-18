@@ -456,10 +456,11 @@ function computeS0RealFromKU(k, u) {
   const atkB = (u.atk + 4.5) * fac;
   const defB = (u.def + 4.5) * fac;
   const agiB = (u.agi + 4.5) * fac;
-  const hp  = hpB * 4 + atkB + defB + agiB;
-  const atk = hpB * 0.1 + atkB + defB * 0.1 + agiB * 0.05;
-  const def = hpB * 0.1 + atkB * 0.1 + defB + agiB * 0.05;
-  const agi = agiB;
+  const EPS = 1e-8;
+  const hp  = hpB * 4 + atkB + defB + agiB + EPS;
+  const atk = hpB * 0.1 + atkB + defB * 0.1 + agiB * 0.05 + EPS;
+  const def = hpB * 0.1 + atkB * 0.1 + defB + agiB * 0.05 + EPS;
+  const agi = agiB + EPS;
   return { hp, atk, def, agi };
 }
 
